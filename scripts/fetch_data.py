@@ -60,6 +60,22 @@ SERIES = {
         "units": "percent",
         "frequency": "daily (changes at FOMC decisions)",
     },
+    # JOLTS (Job Openings and Labor Turnover Survey), BLS
+    "JTSJOL": {
+        "name": "JOLTS Job Openings: Total Nonfarm",
+        "units": "thousands, SA",
+        "frequency": "monthly",
+    },
+    "JTSHIL": {
+        "name": "JOLTS Hires: Total Nonfarm",
+        "units": "thousands, SA",
+        "frequency": "monthly",
+    },
+    "JTSTSL": {
+        "name": "JOLTS Total Separations: Total Nonfarm",
+        "units": "thousands, SA",
+        "frequency": "monthly",
+    },
 }
 
 HISTORY_YEARS = 12
@@ -70,6 +86,7 @@ CALENDAR = {
     "cpi": {"label": "CPI", "series_id": "CPIAUCSL", "time_et": "8:30 AM"},
     "jobs": {"label": "Jobs report", "series_id": "PAYEMS", "time_et": "8:30 AM"},
     "gdp": {"label": "GDP", "series_id": "GDPC1", "time_et": "8:30 AM"},
+    "jolts": {"label": "JOLTS", "series_id": "JTSJOL", "time_et": "10:00 AM"},
 }
 CALENDAR_DATES_KEPT = 6
 

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FOMC Economic Dashboard</title>
-<meta name="description" content="Auto-updating dashboard of the indicators the FOMC watches most: CPI, core CPI, unemployment, jobs added, GDP growth, and the Fed funds target rate.">
+<meta name="description" content="Auto-updating dashboard of the indicators the FOMC watches most: CPI, core CPI, unemployment, jobs added, JOLTS job openings, hires and separations, GDP growth, and the Fed funds target rate.">
 <script src="vendor/chart.umd.js"></script>
 <style>
 :root {
@@ -25,6 +25,9 @@
   --series-unemployment: #eb6834;
   --series-gdp: #1baf7a;
   --series-fedfunds: #4a3aa7;
+  --series-openings: #0f8b8d;
+  --series-hires: #c27c0e;
+  --series-separations: #9b4dca;
   --series-jobs-pos: #2a78d6;
   --series-jobs-neg: #e34948;
 }
@@ -47,6 +50,9 @@
     --series-unemployment: #d95926;
     --series-gdp: #199e70;
     --series-fedfunds: #9085e9;
+    --series-openings: #2fb5b7;
+    --series-hires: #e3a33b;
+    --series-separations: #b77ee6;
     --series-jobs-pos: #3987e5;
     --series-jobs-neg: #e66767;
   }
@@ -69,6 +75,9 @@
   --series-unemployment: #d95926;
   --series-gdp: #199e70;
   --series-fedfunds: #9085e9;
+  --series-openings: #2fb5b7;
+  --series-hires: #e3a33b;
+  --series-separations: #b77ee6;
   --series-jobs-pos: #3987e5;
   --series-jobs-neg: #e66767;
 }
@@ -504,7 +513,7 @@ footer a, .meta a { color: inherit; }
 
   <footer>
     <p>Series: CPI (CPIAUCSL, YoY %), Core CPI excl. food &amp; energy (CPILFESL, YoY %), Unemployment Rate (UNRATE), Nonfarm Payrolls change (PAYEMS, jobs added/month),
-    Real GDP (GDPC1, QoQ annualized %), Fed Funds Target Rate upper bound (DFEDTARU). All via the
+    Real GDP (GDPC1, QoQ annualized %), Fed Funds Target Rate upper bound (DFEDTARU), JOLTS job openings, hires and total separations (JTSJOL, JTSHIL, JTSTSL). All via the
     <a href="https://fred.stlouisfed.org/" target="_blank" rel="noopener">FRED API</a>.</p>
     <p>This page is rebuilt automatically by a scheduled GitHub Actions workflow. See the repo README for setup and how to wire up push/email notifications.</p>
   </footer>
@@ -557,7 +566,36 @@ function renderCharts() {
       interaction: { mode: 'index', intersect: false },
     };
 
-    if (cfg.kind === 'bar') {
+    if (cfg.kind === 'multi') {
+      instances.push(new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: cfg.labels,
+          datasets: cfg.datasets.map(ds => {
+            const c = cssVar(ds.colorVar);
+            return {
+              label: ds.label, data: ds.values, borderColor: c, backgroundColor: c,
+              fill: false, borderWidth: 2, pointRadius: 0, pointHoverRadius: 4,
+              pointHoverBorderColor: surface, pointHoverBorderWidth: 2, tension: 0.15,
+            };
+          }),
+        },
+        options: {
+          ...common,
+          plugins: {
+            ...common.plugins,
+            legend: {
+              display: true, position: 'top', align: 'start',
+              labels: { color: tickColor, boxWidth: 12, boxHeight: 2, padding: 12 },
+            },
+            tooltip: {
+              ...common.plugins.tooltip, displayColors: true, boxWidth: 8, boxHeight: 8,
+              callbacks: { label: (item) => ` ${item.dataset.label}: ${item.formattedValue}${cfg.unit}` },
+            },
+          },
+        },
+      }));
+    } else if (cfg.kind === 'bar') {
       const posColor = cssVar('--series-jobs-pos');
       const negColor = cssVar('--series-jobs-neg');
       instances.push(new Chart(ctx, {

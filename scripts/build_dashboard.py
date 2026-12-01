@@ -144,6 +144,49 @@ def stat_tile(label: str, value: str, delta: str | None, delta_class: str, as_of
     </div>"""
 
 
+def multi_chart_card(chart_id: str, title: str, subtitle: str, lines: list[tuple[str, list[dict], str]],
+                     unit: str, scale: float = 1.0, decimals: int = 2) -> tuple[str, dict]:
+    """Line chart with several series on shared monthly dates (gaps where a month is missing).
+
+    lines: (label, series, css color var). Values are multiplied by `scale`.
+    """
+    dates = sorted({p["date"] for _, ser, _ in lines for p in ser})
+    axis = with_gaps([{"date": d, "value": 0} for d in dates])
+    labels = [fmt_date(p["date"]) for p in axis]
+    lookups = [{p["date"]: p["value"] for p in ser} for _, ser, _ in lines]
+    datasets = [
+        {"label": label, "colorVar": color,
+         "values": [None if lk.get(p["date"]) is None else round(lk[p["date"]] * scale, decimals) for p in axis]}
+        for (label, _, color), lk in zip(lines, lookups)
+    ]
+    head = "".join(f"<th>{label}</th>" for label, _, _ in lines)
+    rows = []
+    for i in range(len(axis) - 1, max(len(axis) - 25, -1), -1):
+        cells = "".join(
+            "<td>not published</td>" if ds["values"][i] is None
+            else f"<td>{ds['values'][i]:,.{decimals}f}{unit}</td>" for ds in datasets)
+        rows.append(f"<tr><td>{labels[i]}</td>{cells}</tr>")
+    chart_config = {"id": chart_id, "kind": "multi", "labels": labels, "datasets": datasets, "unit": unit}
+    html = f"""
+    <figure class="chart-card">
+      <figcaption>
+        <h3>{title}</h3>
+        <p class="chart-subtitle">{subtitle}</p>
+      </figcaption>
+      <div class="chart-wrap"><canvas id="{chart_id}"></canvas></div>
+      <details class="table-toggle">
+        <summary>View as table</summary>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Period</th>{head}</tr></thead>
+            <tbody>{"".join(rows)}</tbody>
+          </table>
+        </div>
+      </details>
+    </figure>"""
+    return html, chart_config
+
+
 def chart_card(chart_id: str, title: str, subtitle: str, series: list[dict], color_var: str,
                kind: str, unit: str, table_unit: str, diverging: bool = False) -> tuple[str, dict]:
     labels = [fmt_date(p["date"]) for p in series]
@@ -196,6 +239,9 @@ BASE_CSS = r""":root {
   --series-unemployment: #eb6834;
   --series-gdp: #1baf7a;
   --series-fedfunds: #4a3aa7;
+  --series-openings: #0f8b8d;
+  --series-hires: #c27c0e;
+  --series-separations: #9b4dca;
   --series-jobs-pos: #2a78d6;
   --series-jobs-neg: #e34948;
 }
@@ -218,6 +264,9 @@ BASE_CSS = r""":root {
     --series-unemployment: #d95926;
     --series-gdp: #199e70;
     --series-fedfunds: #9085e9;
+    --series-openings: #2fb5b7;
+    --series-hires: #e3a33b;
+    --series-separations: #b77ee6;
     --series-jobs-pos: #3987e5;
     --series-jobs-neg: #e66767;
   }
@@ -240,6 +289,9 @@ BASE_CSS = r""":root {
   --series-unemployment: #d95926;
   --series-gdp: #199e70;
   --series-fedfunds: #9085e9;
+  --series-openings: #2fb5b7;
+  --series-hires: #e3a33b;
+  --series-separations: #b77ee6;
   --series-jobs-pos: #3987e5;
   --series-jobs-neg: #e66767;
 }
@@ -346,7 +398,7 @@ TEMPLATE = string.Template(r"""<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FOMC Economic Dashboard</title>
-<meta name="description" content="Auto-updating dashboard of the indicators the FOMC watches most: CPI, core CPI, unemployment, jobs added, GDP growth, and the Fed funds target rate.">
+<meta name="description" content="Auto-updating dashboard of the indicators the FOMC watches most: CPI, core CPI, unemployment, jobs added, JOLTS job openings, hires and separations, GDP growth, and the Fed funds target rate.">
 <script src="vendor/chart.umd.js"></script>
 <style>
 $BASE_CSS</style>
@@ -392,7 +444,7 @@ $BASE_CSS</style>
 
   <footer>
     <p>Series: CPI (CPIAUCSL, YoY %), Core CPI excl. food &amp; energy (CPILFESL, YoY %), Unemployment Rate (UNRATE), Nonfarm Payrolls change (PAYEMS, jobs added/month),
-    Real GDP (GDPC1, QoQ annualized %), Fed Funds Target Rate upper bound (DFEDTARU). All via the
+    Real GDP (GDPC1, QoQ annualized %), Fed Funds Target Rate upper bound (DFEDTARU), JOLTS job openings, hires and total separations (JTSJOL, JTSHIL, JTSTSL). All via the
     <a href="https://fred.stlouisfed.org/" target="_blank" rel="noopener">FRED API</a>.</p>
     <p>This page is rebuilt automatically by a scheduled GitHub Actions workflow. See the repo README for setup and how to wire up push/email notifications.</p>
   </footer>
@@ -445,7 +497,36 @@ function renderCharts() {
       interaction: { mode: 'index', intersect: false },
     };
 
-    if (cfg.kind === 'bar') {
+    if (cfg.kind === 'multi') {
+      instances.push(new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: cfg.labels,
+          datasets: cfg.datasets.map(ds => {
+            const c = cssVar(ds.colorVar);
+            return {
+              label: ds.label, data: ds.values, borderColor: c, backgroundColor: c,
+              fill: false, borderWidth: 2, pointRadius: 0, pointHoverRadius: 4,
+              pointHoverBorderColor: surface, pointHoverBorderWidth: 2, tension: 0.15,
+            };
+          }),
+        },
+        options: {
+          ...common,
+          plugins: {
+            ...common.plugins,
+            legend: {
+              display: true, position: 'top', align: 'start',
+              labels: { color: tickColor, boxWidth: 12, boxHeight: 2, padding: 12 },
+            },
+            tooltip: {
+              ...common.plugins.tooltip, displayColors: true, boxWidth: 8, boxHeight: 8,
+              callbacks: { label: (item) => ` ${item.dataset.label}: ${item.formattedValue}${cfg.unit}` },
+            },
+          },
+        },
+      }));
+    } else if (cfg.kind === 'bar') {
       const posColor = cssVar('--series-jobs-pos');
       const negColor = cssVar('--series-jobs-neg');
       instances.push(new Chart(ctx, {
@@ -567,6 +648,7 @@ RELEASE_DESCRIPTIONS = {
     "Jobs report": "Nonfarm payrolls and the unemployment rate (BLS)",
     "GDP": "Real GDP growth, advance or revised estimate (BEA)",
     "Fed rate decision": "FOMC statement and target range; press conference at 2:30 PM ET",
+    "JOLTS": "Job openings, hires and separations (BLS)",
 }
 
 CALENDAR_TEMPLATE = string.Template(r"""<!doctype html>
@@ -758,6 +840,19 @@ def main() -> int:
         None, "neutral",
         fmt_date(fedfunds_hist[-1]["date"]), sparkline(fedfunds_hist), "#4a3aa7"))
 
+    # JOLTS (optional until the first fetch brings it in). Levels are in thousands.
+    jolts = [("Job Openings", history("JTSJOL"), "#0f8b8d"),
+             ("Hires", history("JTSHIL"), "#c27c0e"),
+             ("Separations", history("JTSTSL"), "#9b4dca")]
+    for label, ser, color in jolts:
+        if not ser:
+            continue
+        cur = ser[-1]["value"]
+        prev = prior(ser, 1)
+        delta = f"{cur - prev['value']:+,.0f}K vs last month" if prev else None
+        tiles.append(stat_tile(label, f"{cur / 1000:.2f}M", delta, "neutral",
+                               fmt_date(ser[-1]["date"]), sparkline(ser), color))
+
     chart_htmls = []
     chart_configs = []
 
@@ -774,6 +869,15 @@ def main() -> int:
                    "--series-unemployment", "line", "%", "%"),
         chart_card("chart-jobs", "Jobs Added / Lost", "Change in nonfarm payrolls, thousands, monthly", with_gaps(jobs_added),
                    "--series-jobs-pos", "bar", "K", "K", diverging=True),
+    ]
+    if any(ser for _, ser, _ in jolts):
+        cards.append(multi_chart_card(
+            "chart-jolts", "Job Openings, Hires and Separations",
+            "JOLTS, total nonfarm, millions, monthly",
+            [(label, ser, var) for (label, ser, _), var in
+             zip(jolts, ["--series-openings", "--series-hires", "--series-separations"]) if ser],
+            "M", scale=0.001))
+    cards += [
         chart_card("chart-gdp", "GDP Growth", "Real GDP, quarter-over-quarter annualized, quarterly", with_gaps(gdp_growth, 3),
                    "--series-gdp", "line", "%", "%"),
         chart_card("chart-fedfunds", "Fed Funds Target Rate", "Upper bound of the FOMC's target range, daily",

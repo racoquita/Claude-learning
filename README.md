@@ -8,6 +8,7 @@ An auto-updating dashboard of the indicators the Federal Reserve watches most:
 - **Jobs added/lost** (monthly change in nonfarm payrolls)
 - **GDP growth** (quarter-over-quarter, annualized)
 - **Fed funds target rate** (the FOMC's policy rate)
+- **JOLTS** job openings, hires and total separations
 
 All data comes directly from [FRED](https://fred.stlouisfed.org/) (Federal Reserve
 Bank of St. Louis), which republishes the official series from the BLS, BEA, and
@@ -53,7 +54,7 @@ Each run:
    the GitHub Pages site automatically.
 
 Data series tracked (FRED codes): `CPIAUCSL`, `CPILFESL`, `UNRATE`, `PAYEMS`, `GDPC1`,
-`DFEDTARU`/`DFEDTARL`. See `scripts/fetch_data.py` for details.
+`DFEDTARU`/`DFEDTARL`, `JTSJOL`, `JTSHIL`, `JTSTSL`. See `scripts/fetch_data.py` for details.
 
 ## Notifications (not wired up yet)
 
