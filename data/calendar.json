@@ -15,9 +15,7 @@
     "time_et": "8:30 AM",
     "release_id": 50,
     "release_name": "Employment Situation",
-    "dates": [
-      "2026-12-04"
-    ]
+    "dates": []
   },
   "gdp": {
     "label": "GDP",
