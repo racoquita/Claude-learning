@@ -5,9 +5,7 @@
     "time_et": "8:30 AM",
     "release_id": 10,
     "release_name": "Consumer Price Index",
-    "dates": [
-      "2026-12-10"
-    ]
+    "dates": []
   },
   "jobs": {
     "label": "Jobs report",
