@@ -1,18 +1,1 @@
-[
-  {
-    "series_id": "CPIAUCSL",
-    "name": "Consumer Price Index",
-    "previous_date": "2026-10-01",
-    "previous_value": 337.476,
-    "new_date": "2026-11-01",
-    "new_value": 337.196
-  },
-  {
-    "series_id": "CPILFESL",
-    "name": "Core CPI (less food and energy)",
-    "previous_date": "2026-10-01",
-    "previous_value": 339.9,
-    "new_date": "2026-11-01",
-    "new_value": 340.732
-  }
-]
+[]
