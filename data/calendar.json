@@ -21,9 +21,7 @@
     "time_et": "8:30 AM",
     "release_id": 53,
     "release_name": "Gross Domestic Product",
-    "dates": [
-      "2026-12-23"
-    ]
+    "dates": []
   },
   "jolts": {
     "label": "JOLTS",
